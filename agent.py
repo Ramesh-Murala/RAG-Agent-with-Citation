@@ -53,7 +53,7 @@ class RAGAnswer(BaseModel):
         ..., ge=0, le=1, description="Model's own confidence that the answer is fully supported by the context"
     )
     grounded: bool = Field(
-        ..., description="False if the context did not contain enough information to answer confidently"
+        ..., strict=True, description="False if the context did not contain enough information to answer confidently"
     )
 
 

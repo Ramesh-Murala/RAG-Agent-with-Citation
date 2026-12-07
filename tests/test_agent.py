@@ -6,6 +6,14 @@ from agent import GroundingError, RAGAnswer, RAGCitationAgent
 from vectorstore import Chunk, TfidfRetriever, simple_chunk_text
 
 
+@pytest.mark.parametrize("value", ["true", "false", 0, 1])
+def test_grounded_flag_requires_a_json_boolean(value):
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError):
+        RAGAnswer(**answer(grounded=value))
+
+
 CHUNK = Chunk(id="pto", source="handbook", text="Employees receive 20 days of paid leave each year.")
 
 
