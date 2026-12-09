@@ -149,11 +149,24 @@ class RAGCitationAgent:
                 unique_fallback.append(chunk)
             fallback_chunks = unique_fallback
             if fallback_chunks:
-                used_fallback = True
                 previous_answer = answer
                 previous_confidence = final_confidence
                 combined = retrieved + [RetrievedChunk(chunk=c, score=0.0) for c in fallback_chunks]
-                candidate, retry_attempts = self._generate_grounded_answer(question, combined)
+                try:
+                    candidate, retry_attempts = self._generate_grounded_answer(question, combined)
+                except anthropic.APIError:
+                    # Optional enrichment must not erase the initial result
+                    # when the provider fails after retrieval has succeeded.
+                    logger.exception("Fallback answer generation failed for %r", question)
+                    candidate = None
+                if candidate is None:
+                    return RAGResult(
+                        query=question, answer=answer, retrieved_chunks=retrieved,
+                        retrieval_confidence=retrieval_confidence,
+                        final_confidence=final_confidence, is_low_confidence=is_low,
+                        used_fallback=False, attempts=attempts,
+                    )
+                used_fallback = True
                 attempts.extend(retry_attempts)
                 retrieved = combined
                 # retrieval_confidence intentionally NOT recomputed from fallback:

@@ -189,6 +189,27 @@ def test_fallback_abstention_cannot_replace_grounded_answer(caplog):
     assert "preserving initial answer" in caplog.text
 
 
+@pytest.mark.parametrize("has_initial_context", [True, False])
+def test_fallback_provider_timeout_preserves_initial_result(has_initial_context, caplog):
+    import anthropic
+
+    timeout = anthropic.APITimeoutError(request=SimpleNamespace(method="POST", url="https://example.com"))
+    fresh = Chunk(id="space", source="search", text="Spaceships require fuel.")
+    outputs = [answer(), timeout] if has_initial_context else [timeout]
+    agent, client = make_agent(outputs, low_confidence_threshold=1.0,
+                               fallback_search_fn=lambda _: [fresh])
+
+    result = agent.query("paid leave" if has_initial_context else "spaceships")
+
+    assert result.answer.grounded is has_initial_context
+    assert not result.used_fallback
+    assert result.is_low_confidence
+    assert len(result.attempts) == int(has_initial_context)
+    assert len(client.calls) == 1 + int(has_initial_context)
+    assert [rc.chunk for rc in result.retrieved_chunks] == ([CHUNK] if has_initial_context else [])
+    assert "Fallback answer generation failed" in caplog.text
+
+
 def test_valid_quote_does_not_prove_answer_entailment():
     # Deliberate counterexample: this structural checker cannot catch a wrong
     # answer accompanied by a real, but contradictory, quotation.
