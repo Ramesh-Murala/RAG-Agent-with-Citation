@@ -192,9 +192,8 @@ def test_fallback_abstention_cannot_replace_grounded_answer(caplog):
 @pytest.mark.parametrize("has_initial_context", [True, False])
 def test_fallback_provider_timeout_preserves_initial_result(has_initial_context, caplog):
     import anthropic
-    import httpx
 
-    timeout = anthropic.APITimeoutError(request=httpx.Request("POST", "https://example.com"))
+    timeout = anthropic.APITimeoutError(request=SimpleNamespace(method="POST", url="https://example.com"))
     fresh = Chunk(id="space", source="search", text="Spaceships require fuel.")
     outputs = [answer(), timeout] if has_initial_context else [timeout]
     agent, client = make_agent(outputs, low_confidence_threshold=1.0,
