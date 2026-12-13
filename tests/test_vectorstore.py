@@ -3,6 +3,21 @@ import pytest
 from vectorstore import Chunk, TfidfRetriever, simple_chunk_text
 
 
+def test_empty_vocabulary_upload_can_recover_without_retaining_failed_chunks():
+    retriever = TfidfRetriever()
+    # Nonblank input passes our text guard but cannot produce TF-IDF terms.
+    with pytest.raises(ValueError, match="empty vocabulary"):
+        retriever.add_documents([Chunk(id="upload", text="the and or", source="upload")])
+
+    assert retriever.chunks == []
+    assert retriever.retrieve("refund") == []
+    # Reuse the rejected ID to prove failed ingestion did not reserve it.
+    retriever.add_documents([Chunk(id="upload", text="refund policy", source="upload")])
+    hits = retriever.retrieve("refund")
+    assert len(hits) == 1
+    assert hits[0].chunk.text == "refund policy"
+
+
 def test_failed_index_update_preserves_existing_retrieval():
     retriever = TfidfRetriever()
     retriever.add_documents([Chunk(id="policy", text="refund policy", source="handbook")])
