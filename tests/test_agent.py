@@ -241,3 +241,21 @@ def test_retriever_rejects_duplicate_ids_without_changing_index():
 def test_invalid_chunking_configuration():
     with pytest.raises(ValueError):
         simple_chunk_text("a long document", "test", chunk_size=5, overlap=5)
+
+
+def test_fallback_cannot_replace_grounded_answer_with_lower_confidence():
+    extra = Chunk(id="extra", source="search", text="Additional leave information.")
+    agent, client = make_agent(
+        [answer(), answer(answer="Weaker answer", self_reported_confidence=0.1)],
+        low_confidence_threshold=1.0,
+        fallback_search_fn=lambda _: [extra],
+    )
+
+    result = agent.query("paid leave")
+
+    assert result.used_fallback
+    assert len(client.calls) == 2
+    assert result.answer.answer == answer()["answer"]
+    assert result.final_confidence == agent._combine_confidence(
+        result.retrieval_confidence, result.answer
+    )
