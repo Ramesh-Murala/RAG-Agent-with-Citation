@@ -177,9 +177,11 @@ class RAGCitationAgent:
                 # passed grounding checks. A fallback model may abstain or
                 # exhaust validation retries even when the initial evidence
                 # supported a valid answer.
-                if previous_answer.grounded and not candidate.grounded:
+                if previous_answer.grounded and (
+                    not candidate.grounded or candidate_confidence < previous_confidence
+                ):
                     logger.warning(
-                        "Fallback did not produce a grounded answer for %r; preserving initial answer",
+                        "Fallback did not match the initial answer's confidence and grounding for %r; preserving initial answer",
                         question,
                     )
                     answer = previous_answer
