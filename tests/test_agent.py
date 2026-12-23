@@ -38,7 +38,7 @@ class FakeClient:
             raise output
         if output is None:
             return SimpleNamespace(content=[SimpleNamespace(type="text", text="Unstructured response")])
-        return SimpleNamespace(content=[SimpleNamespace(type="tool_use", input=output)])
+        return SimpleNamespace(content=[SimpleNamespace(type="tool_use", name="submit_rag_answer", input=output)])
 
 
 def make_agent(outputs, **kwargs):
@@ -259,3 +259,22 @@ def test_fallback_cannot_replace_grounded_answer_with_lower_confidence():
     assert result.final_confidence == agent._combine_confidence(
         result.retrieval_confidence, result.answer
     )
+
+
+def test_wrong_tool_name_is_rejected_before_accepting_valid_payload():
+    agent, client = make_agent([answer(), answer()])
+    create = client.create
+
+    def wrong_first_tool(**kwargs):
+        response = create(**kwargs)
+        if len(client.calls) == 1:
+            response.content[0].name = "unrelated_tool"
+        return response
+
+    client.create = wrong_first_tool
+    result = agent.query("paid leave")
+
+    assert result.answer.grounded
+    assert len(client.calls) == 2
+    assert "required answer tool call" in result.attempts[0].error
+    assert result.attempts[1].error is None

@@ -307,7 +307,7 @@ class RAGCitationAgent:
         )
 
         for block in response.content:
-            if block.type == "tool_use":
+            if block.type == "tool_use" and block.name == "submit_rag_answer":
                 return json.dumps(block.input)
         raise ResponseFormatError("Model did not return the required answer tool call")
 
