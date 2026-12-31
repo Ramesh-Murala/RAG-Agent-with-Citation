@@ -52,3 +52,23 @@ def test_equal_scores_keep_ingestion_order_at_top_k_cutoff():
     assert [hit.chunk.id for hit in retriever.retrieve("refund", k=2)] == [
         "first", "second",
     ]
+
+
+def test_chunk_ids_preserve_uuid_entropy(monkeypatch):
+    import uuid
+
+    # Distinct UUIDs may share the same first eight hexadecimal characters.
+    ids = [
+        uuid.UUID("12345678-0000-4000-8000-000000000001"),
+        uuid.UUID("12345678-0000-4000-8000-000000000002"),
+    ]
+    generated = iter(ids)
+    monkeypatch.setattr("vectorstore.uuid.uuid4", lambda: next(generated))
+
+    chunks = simple_chunk_text("refund policy shipping details", "handbook",
+                               chunk_size=15, overlap=0)
+
+    assert [chunk.id for chunk in chunks] == [str(value) for value in ids]
+    retriever = TfidfRetriever()
+    retriever.add_documents(chunks)
+    assert retriever.retrieve("refund")[0].chunk.id == str(ids[0])

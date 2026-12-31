@@ -57,7 +57,7 @@ def simple_chunk_text(
                 end = boundary + 1
         piece = text[start:end].strip()
         if piece:
-            chunks.append(Chunk(id=str(uuid.uuid4())[:8], text=piece, source=source, metadata=metadata))
+            chunks.append(Chunk(id=str(uuid.uuid4()), text=piece, source=source, metadata=metadata))
         if end >= len(text):
             break
         start = max(end - overlap, start + 1)
